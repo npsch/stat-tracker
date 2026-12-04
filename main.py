@@ -38,6 +38,7 @@ class State:
 home = State([], True, 0, [])
 away = State([], False, 0, [])
 home.opponent = away
+away.opponent = home
 #helper functions
 def get_team(state:State, is_home:bool)-> State:
     """return if home or away team
@@ -172,13 +173,20 @@ def get_goal_history(team:State)->list[str]:
             if goal.assist1 != -1:
                 assist = find_player(team, goal.assist1)
                 if assist is not None:
-                    description += f", #{assist.number}"
+                    description += f", #{assist.number} {assist.name}"
             if goal.assist2 != -1:
                 assist = find_player(team, goal.assist2)
                 if assist is not None:
-                    description += f", #{assist.number}"
+                    description += f", #{assist.number} {assist.name}"
             history.append(description + "\n")
     return history
+def calculate_saves(opponent:State)->int:
+    """Calculate saves made by a team's goalie
+    args:
+        t
+    returns:
+    """
+    return max(0,opponent.shots - len(opponent.goals))
 def calculate_save_percentage(opponent: State) -> float:
     """Calculate save percentage for a team's goalie.
     args:
@@ -413,8 +421,10 @@ def add_away_shot(state: State):
 def game_report(state: State):
     home = state
     away = state.opponent
-    home_save = calculate_save_percentage(away)
-    away_save = calculate_save_percentage(home)
+    home_saves = calculate_saves(away)
+    away_saves = calculate_saves(home)
+    home_save_pc = calculate_save_percentage(away)
+    away_save_pc = calculate_save_percentage(home)
     return Page(state, [
         Header("FINAL GAME REPORT"),
         Header(f"HOME: {len(home.goals)}\t AWAY: {len(away.goals)}\n"),
@@ -429,9 +439,9 @@ def game_report(state: State):
         bold("TOTAL SHOTS\n"),
         f"Home: {home.shots}\n",
         f"Away: {away.shots}\n",
-        bold("GOALIE SAVE PERCENTAGES\n"),
-        f"Home goalie(s): {home_save:.1f}%\n",
-        f"Away goalie(s): {away_save:.1f}%\n",
+        bold("GOALIE STATS:\n"),
+        f"Home goalie(s): {home_saves} saves, {home_save_pc:.1f}%\n",
+        f"Away goalie(s): {away_saves} saves, {away_save_pc:.1f}%\n",
         Button("New Game", "new_game")
     ])
 @route
